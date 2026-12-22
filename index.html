@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Mavs Quest: The Maine Event — Liam's Edition (Audio v5) -->
+<!-- Mavs Quest: The Maine Event — Liam's Edition (v6 Roster + Auto-Save) -->
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
@@ -202,8 +202,8 @@
     text-align: center;
   }
   #heroPreviewCanvas {
-    width: 128px;
-    height: 128px;
+    width: 148px;
+    height: 111px;
     image-rendering: pixelated;
     image-rendering: crisp-edges;
   }
@@ -244,14 +244,14 @@
   .setup-stack {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
     min-width: 0;
   }
   .picker-group {
     background: rgba(5, 16, 36, 0.72);
     border: 2px solid #1e3a5f;
     border-radius: 6px;
-    padding: 6px 8px;
+    padding: 5px 7px;
   }
   .picker-label {
     font-size: 12px;
@@ -259,7 +259,7 @@
     color: #93c5fd;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    margin-bottom: 5px;
+    margin-bottom: 4px;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -278,11 +278,11 @@
     background: #0d213d;
     border: 2px solid #264c7a;
     border-radius: 6px;
-    padding: 5px 6px;
+    padding: 4px 6px;
     color: #e2e8f0;
     font-family: inherit;
     font-size: 12px;
-    line-height: 1.25;
+    line-height: 1.2;
     transition: transform 0.08s ease, border-color 0.12s ease, background 0.12s ease;
     min-width: 0;
   }
@@ -626,7 +626,7 @@
       text-align: left;
       padding: 6px 10px;
     }
-    #heroPreviewCanvas { width: 72px; height: 72px; flex-shrink: 0; }
+    #heroPreviewCanvas { width: 88px; height: 66px; flex-shrink: 0; }
     .badge-strip { justify-content: flex-start; }
     .chip-row, .chip-row.jersey-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .cards-grid, .cards-grid.two-col { grid-template-columns: 1fr; }
@@ -748,7 +748,8 @@ function safeLoadSave() {
     badges: [],
     selectedJersey: "icon_blue",
     selectedPartner: "kyrie",
-    selectedDifficulty: "allstar"
+    selectedDifficulty: "allstar",
+    savedRun: null
   };
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
@@ -756,7 +757,8 @@ function safeLoadSave() {
     const parsed = JSON.parse(raw);
     if (parsed && typeof parsed === "object") {
       return Object.assign(def, parsed, {
-        badges: Array.isArray(parsed.badges) ? parsed.badges : []
+        badges: Array.isArray(parsed.badges) ? parsed.badges : [],
+        savedRun: (parsed.savedRun && typeof parsed.savedRun === "object") ? parsed.savedRun : null
       });
     }
   } catch (e) {}
@@ -916,6 +918,16 @@ const PARTNERS = [
     id: "gafford", name: "Daniel Gafford", num: "21", short: "GAFFORD",
     desc: "Power Dunks & Boards", skin: "#6e442b", hair: "#15100f", heightScale: 1.05,
     threeBonus: 0, stealBonus: 0.04, oopFreq: 0.62, dunkBonus: 0.25, blockBonus: 0.14, speed: 95
+  },
+  {
+    id: "risacher", name: "Zaccharie Risacher", num: "10", short: "RISACHER",
+    desc: "3&D Wing & Cuts", skin: "#e6be9d", hair: "#4a3525", heightScale: 1.03,
+    threeBonus: 0.09, stealBonus: 0.08, oopFreq: 0.50, dunkBonus: 0.08, blockBonus: 0.08, speed: 100
+  },
+  {
+    id: "pj_washington", name: "P.J. Washington", num: "25", short: "PJ WASH",
+    desc: "Corner 3s & Tough D", skin: "#86583a", hair: "#181311", heightScale: 1.00,
+    threeBonus: 0.06, stealBonus: 0.06, oopFreq: 0.55, dunkBonus: 0.14, blockBonus: 0.14, speed: 98
   }
 ];
 
@@ -2397,6 +2409,100 @@ function createMatchEntities(rival) {
   ];
 }
 
+function findRivalById(id) {
+  for (const rKey of Object.keys(RIVAL_POOL)) {
+    const found = RIVAL_POOL[rKey].find(rv => rv.id === id);
+    if (found) return found;
+  }
+  return RIVAL_POOL[1][0];
+}
+
+function saveRunCheckpoint(stage, extra = {}) {
+  if (!RUN.active && stage !== "draft" && stage !== "route") return;
+  SAVE.savedRun = {
+    stage,
+    round: RUN.round,
+    hearts: RUN.hearts,
+    maxHearts: RUN.maxHearts,
+    stars: RUN.stars,
+    totalScore: RUN.totalScore,
+    relics: Object.assign({}, RUN.relics),
+    relicOrder: Array.isArray(RUN.relicOrder) ? [...RUN.relicOrder] : [],
+    statBoosts: Object.assign({ speed: 0, green: 0, dunk: 0 }, RUN.statBoosts),
+    shopRefreshFreeUsed: !!RUN.shopRefreshFreeUsed,
+    blitzAvailable: !!RUN.blitzAvailable,
+    runPts: RUN.runPts || 0,
+    runDunks: RUN.runDunks || 0,
+    runBlocks: RUN.runBlocks || 0,
+    runThrees: RUN.runThrees || 0,
+    runSteals: RUN.runSteals || 0,
+    runAssists: RUN.runAssists || 0,
+    rivalId: extra.rivalId || (RUN.currentRival ? RUN.currentRival.id : RIVAL_POOL[1][0].id),
+    draftIds: extra.draftIds || null,
+    bannerText: extra.bannerText || "",
+    partnerId: SAVE.selectedPartner,
+    jerseyId: SAVE.selectedJersey,
+    difficultyId: SAVE.selectedDifficulty
+  };
+  safeWriteSave(SAVE);
+}
+
+function clearSavedRun() {
+  SAVE.savedRun = null;
+  safeWriteSave(SAVE);
+}
+
+function resumeSavedRun() {
+  const s = SAVE.savedRun;
+  if (!s) return startNewRun();
+  AUDIO.unlock(true);
+  AUDIO.startMusic();
+  if (s.partnerId && PARTNERS.some(p => p.id === s.partnerId)) SAVE.selectedPartner = s.partnerId;
+  if (s.jerseyId && JERSEYS.some(j => j.id === s.jerseyId && j.unlocked())) SAVE.selectedJersey = s.jerseyId;
+  if (s.difficultyId && DIFFICULTIES.some(d => d.id === s.difficultyId)) SAVE.selectedDifficulty = s.difficultyId;
+  safeWriteSave(SAVE);
+
+  RUN = {
+    active: true,
+    round: clamp(Number(s.round) || 1, 1, 5),
+    hearts: Math.max(1, Number(s.hearts) || 1),
+    maxHearts: Math.max(1, Number(s.maxHearts) || getDiffDef().hearts),
+    stars: Math.max(0, Number(s.stars) || 0),
+    totalScore: Math.max(0, Number(s.totalScore) || 0),
+    relics: (s.relics && typeof s.relics === "object") ? Object.assign({}, s.relics) : {},
+    relicOrder: Array.isArray(s.relicOrder) ? s.relicOrder.filter(id => RELIC_MAP[id]) : [],
+    statBoosts: Object.assign({ speed: 0, green: 0, dunk: 0 }, s.statBoosts || {}),
+    shopRefreshFreeUsed: !!s.shopRefreshFreeUsed,
+    blitzAvailable: !!s.blitzAvailable,
+    currentRival: findRivalById(s.rivalId),
+    runPts: s.runPts || 0,
+    runDunks: s.runDunks || 0,
+    runBlocks: s.runBlocks || 0,
+    runThrees: s.runThrees || 0,
+    runSteals: s.runSteals || 0,
+    runAssists: s.runAssists || 0,
+    newlyUnlocked: []
+  };
+
+  if (s.stage === "draft" && Array.isArray(s.draftIds)) {
+    const picks = s.draftIds.map(id => RELIC_MAP[id]).filter(Boolean);
+    if (picks.length > 0) {
+      GAME.draftChoices = picks;
+      GAME.mode = "draft";
+      renderDraftOverlay("WELCOME BACK! PICK 1 POWER-UP FOR COOPER FLAGG!");
+      updateTopButtons();
+      return;
+    }
+  }
+  if (s.stage === "route") {
+    GAME.mode = "route";
+    renderRouteOverlay(s.bannerText || "Welcome back, Liam! Pick your next matchup!");
+    updateTopButtons();
+    return;
+  }
+  startMatch(findRivalById(s.rivalId));
+}
+
 function startNewRun() {
   AUDIO.unlock();
   AUDIO.startMusic();
@@ -2418,6 +2524,7 @@ function startNewRun() {
     newlyUnlocked: []
   };
   SAVE.gamesPlayed++;
+  SAVE.savedRun = null;
   safeWriteSave(SAVE);
   // Tip off right into Round 1 first matchup (Space City Flyers) so clicking TIP OFF jumps straight into action!
   startMatch(RIVAL_POOL[1][0]);
@@ -2425,6 +2532,7 @@ function startNewRun() {
 
 function startMatch(rival) {
   RUN.currentRival = rival;
+  saveRunCheckpoint("match", { rivalId: rival.id });
   GAME.mode = "playing";
   GAME.clock = RUN.round === 5 ? 75 : 60;
   GAME.shotClock = 14;
@@ -3397,12 +3505,13 @@ function updatePartnerAI(p, dt) {
   }
 
   if (b.holder === coop) {
-    // Offense: alternate wing spacing & cutting to rim for OOP!
+    // Offense: alternate wing/corner 3PT spacing & cutting to rim for OOP!
     p.oopCutTimer += dt;
     const cutWindow = hasRelic("oop_magnet") ? 2.4 : 4.2;
     const shouldCut = (Math.sin(p.oopCutTimer * (Math.PI * 2 / cutWindow)) > (1 - partnerDef.oopFreq - (hasRelic("oop_magnet") ? 0.25 : 0)));
-    const tx = shouldCut ? COURT.rightRim.x - 42 : 292;
-    const ty = shouldCut ? COURT.rightRim.y + 8 : (coop.y > COURT.midY ? 130 : 222);
+    const isShooter = (partnerDef.threeBonus || 0) >= 0.06;
+    const tx = shouldCut ? COURT.rightRim.x - 42 : (isShooter ? 296 : 292);
+    const ty = shouldCut ? COURT.rightRim.y + 8 : (coop.y > COURT.midY ? (isShooter ? 122 : 130) : (isShooter ? 230 : 222));
     moveToward(p, tx, ty, spd * (shouldCut ? 1.05 : 0.82), dt);
     p.oopFlag = shouldCut && dist(p.x, p.y, COURT.rightRim.x, COURT.rightRim.y) < 88;
     p.facing = 1;
@@ -3420,6 +3529,10 @@ function updatePartnerAI(p, dt) {
     const gx = Math.max(COURT.leftRim.x + 26, target.x - 24);
     moveToward(p, gx, target.y, spd * 0.9, dt);
     p.facing = target.x >= p.x ? 1 : -1;
+    if ((partnerDef.blockBonus || 0) >= 0.12 && p.jumpTimer <= 0) {
+      const threat = GAME.players.find(op => op.team === "away" && (op.dunkTimer > 0 || (b.inFlight && b.shotBy === op)) && dist(p.x, p.y, op.x, op.y) < 34);
+      if (threat && Math.random() < 0.08) attemptBlock(p);
+    }
   }
 }
 
@@ -3702,7 +3815,7 @@ function finishMatch() {
     if (RUN.round === 5) {
       SAVE.rings++;
       RUN.newlyUnlocked = checkCareerUnlocks();
-      safeWriteSave(SAVE);
+      clearSavedRun();
       GAME.mode = "victory";
       AUDIO.fanfare();
       spawnConfettiBurst(110);
@@ -3710,18 +3823,20 @@ function finishMatch() {
       return;
     }
     RUN.newlyUnlocked = checkCareerUnlocks();
-    safeWriteSave(SAVE);
+    rollDraftChoices(false);
+    saveRunCheckpoint("draft", { draftIds: GAME.draftChoices.map(r => r.id) });
     GAME.mode = "postgame";
     AUDIO.fanfare();
     renderPostGameOverlay(true);
   } else {
     RUN.hearts--;
     RUN.newlyUnlocked = checkCareerUnlocks();
-    safeWriteSave(SAVE);
     if (RUN.hearts <= 0) {
+      clearSavedRun();
       GAME.mode = "gameover";
       renderGameOverOverlay();
     } else {
+      saveRunCheckpoint("match", { rivalId: RUN.currentRival.id });
       GAME.mode = "postgame";
       renderPostGameOverlay(false);
     }
@@ -3735,11 +3850,14 @@ function finishBlitz() {
   if (won) {
     GAME.mode = "draft";
     rollDraftChoices(true);
+    saveRunCheckpoint("draft", { draftIds: GAME.draftChoices.map(r => r.id) });
     AUDIO.fanfare();
     renderDraftOverlay("BONUS CHALLENGE COMPLETE! PICK A RARE POWER-UP!");
   } else {
+    const msg = `Good shooting, Liam! You scored ${GAME.blitz.score} PTS & earned bonus Stars!`;
     GAME.mode = "route";
-    renderRouteOverlay(`Good shooting, Liam! You scored ${GAME.blitz.score} PTS & earned bonus Stars!`);
+    saveRunCheckpoint("route", { bannerText: msg });
+    renderRouteOverlay(msg);
   }
 }
 
@@ -3758,9 +3876,10 @@ function pickDraftRelic(id) {
   RUN.relics[id] = (RUN.relics[id] || 0) + 1;
   if (!RUN.relicOrder.includes(id)) RUN.relicOrder.push(id);
   AUDIO.star();
-  // Move to next route choice
+  const msg = `POWER-UP ADDED: ${RELIC_MAP[id].name.toUpperCase()}!`;
   GAME.mode = "route";
-  renderRouteOverlay(`POWER-UP ADDED: ${RELIC_MAP[id].name.toUpperCase()}!`);
+  saveRunCheckpoint("route", { bannerText: msg });
+  renderRouteOverlay(msg);
 }
 
 function generateShopItems() {
@@ -4274,23 +4393,28 @@ function renderTitleOverlay() {
     return `<span class="trophy-pill ${earned ? "earned" : ""}" title="${b.desc}">${earned ? "★ " : ""}${b.label}</span>`;
   }).join("");
 
+  const partner = getPartnerDef();
+  const saved = SAVE.savedRun;
+  const savedRound = saved ? clamp(Number(saved.round) || 1, 1, 5) : 1;
+
   showOverlay(`
     <div class="pixel-panel">
       <h1 class="panel-title">MAVS QUEST: THE MAINE EVENT</h1>
       <div class="panel-sub">LIAM'S EDITION &bull; COOPER FLAGG #32 &bull; DALLAS MAVERICKS</div>
       <div class="title-grid">
         <div class="hero-preview-box">
-          <canvas id="heroPreviewCanvas" width="48" height="48"></canvas>
+          <canvas id="heroPreviewCanvas" width="64" height="48"></canvas>
           <div>
-            <div class="hero-nameplate">COOPER FLAGG #32</div>
-            <div class="hero-tagline">Two-Way Superstar &bull; 6'9"</div>
-            <div class="hero-tagline" style="color:#fde047; font-weight:800; margin-top:4px;">Rings: ${SAVE.rings} &bull; Wins: ${SAVE.wins}</div>
+            <div class="hero-nameplate">COOPER #32 + ${partner.short} #${partner.num}</div>
+            <div class="hero-tagline">${partner.desc}</div>
+            <div class="hero-tagline" style="color:#fde047; font-weight:800; margin-top:3px;">Rings: ${SAVE.rings} &bull; Wins: ${SAVE.wins}</div>
+            <div class="hero-tagline" style="color:#4ade80; font-weight:800; margin-top:2px;">AUTO-SAVED &#10003;</div>
             <div class="badge-strip">${badgeHtml}</div>
           </div>
         </div>
         <div class="setup-stack">
           <div class="picker-group">
-            <div class="picker-label"><span>1. Pick Your Mavs Partner</span></div>
+            <div class="picker-label"><span>1. Pick Your Mavs Partner</span><span>5 Players!</span></div>
             <div class="chip-row">${partnerBtns}</div>
           </div>
           <div class="picker-group">
@@ -4311,7 +4435,10 @@ function renderTitleOverlay() {
           <span><span class="kcap">SHIFT</span> Turbo/Cross</span>
           <span><span class="kcap">E</span> Maine Event!</span>
         </div>
-        <button type="button" id="btnTipOff" class="cta-btn gold-btn">TIP OFF! ▶</button>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          ${saved ? `<button type="button" id="btnContinueRun" class="cta-btn green-btn">CONTINUE (RD ${savedRound}/5) ▶</button>` : ""}
+          <button type="button" id="btnTipOff" class="cta-btn gold-btn">${saved ? "NEW RUN ▶" : "TIP OFF! ▶"}</button>
+        </div>
       </div>
     </div>
   `);
@@ -4342,6 +4469,8 @@ function renderTitleOverlay() {
       renderTitleOverlay();
     });
   });
+  const btnCont = document.getElementById("btnContinueRun");
+  if (btnCont) btnCont.addEventListener("click", resumeSavedRun);
   document.getElementById("btnTipOff").addEventListener("click", startNewRun);
 }
 
@@ -4351,20 +4480,29 @@ function drawHeroPreview() {
   if (!hc) return;
   const hx = hc.getContext("2d");
   hx.imageSmoothingEnabled = false;
-  hx.clearRect(0, 0, 48, 48);
+  hx.clearRect(0, 0, 64, 48);
   const j = getJersey();
-  // Pedestal court glow
+  const partner = getPartnerDef();
+  // Pedestal court glow for both players
   hx.fillStyle = "#00538C";
-  hx.fillRect(10, 40, 28, 4);
+  hx.fillRect(6, 40, 52, 4);
   hx.fillStyle = "#38bdf8";
-  hx.fillRect(14, 41, 20, 2);
+  hx.fillRect(10, 41, 44, 2);
+  // Selected Mavs Duo Partner standing beside Cooper
   SpriteBank.drawPlayer(hx, {
-    x: 24, y: 41, z: 0, facing: 1, pose: (Math.floor(heroPreviewFrame / 14) % 3 === 2) ? "celebrate" : "dribble",
+    x: 45, y: 41, z: 0, facing: -1, pose: (Math.floor(heroPreviewFrame / 14) % 3 === 1) ? "celebrate" : "idle",
+    anim: GAME.time + 0.8, jerseyMain: j.main, jerseyTrim: j.trim, numColor: j.num,
+    skin: partner.skin, hair: partner.hair, num: partner.num, isCoop: false,
+    heightScale: partner.heightScale
+  });
+  // Cooper Flagg #32 dribbling the ball
+  SpriteBank.drawPlayer(hx, {
+    x: 20, y: 41, z: 0, facing: 1, pose: (Math.floor(heroPreviewFrame / 14) % 3 === 2) ? "celebrate" : "dribble",
     anim: GAME.time, jerseyMain: j.main, jerseyTrim: j.trim, numColor: j.num,
     skin: "#ebc4a3", hair: "#cfa255", num: "32", isCoop: true,
     sleeveColor: j.trim === "#002B5E" ? "#002B5E" : "#00538C", heightScale: 1.04
   });
-  SpriteBank.drawBall(hx, 34, 41, 6 + Math.abs(Math.sin(GAME.time * 6)) * 6, GAME.time, false, false);
+  SpriteBank.drawBall(hx, 30, 41, 6 + Math.abs(Math.sin(GAME.time * 6)) * 6, GAME.time, false, false);
 }
 
 function renderPauseOverlay() {
@@ -4378,13 +4516,18 @@ function renderPauseOverlay() {
       <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:12px;">
         <button type="button" id="btnResume" class="cta-btn green-btn">RESUME</button>
         <button type="button" id="btnRestartRun" class="cta-btn secondary">NEW RUN</button>
-        <button type="button" id="btnQuitTitle" class="cta-btn secondary">TITLE SCREEN</button>
+        <button type="button" id="btnQuitTitle" class="cta-btn secondary">SAVE &amp; TITLE</button>
       </div>
     </div>
   `, true);
   document.getElementById("btnResume").addEventListener("click", togglePause);
   document.getElementById("btnRestartRun").addEventListener("click", startNewRun);
-  document.getElementById("btnQuitTitle").addEventListener("click", renderTitleOverlay);
+  document.getElementById("btnQuitTitle").addEventListener("click", () => {
+    if (RUN.active && (GAME._prevMode === "playing" || GAME._prevMode === "blitz")) {
+      saveRunCheckpoint("match", { rivalId: RUN.currentRival ? RUN.currentRival.id : RIVAL_POOL[1][0].id });
+    }
+    renderTitleOverlay();
+  });
 }
 
 function renderPostGameOverlay(won) {
@@ -4417,8 +4560,9 @@ function renderPostGameOverlay(won) {
   `);
   document.getElementById("btnNextPost").addEventListener("click", () => {
     if (won) {
+      if (!GAME.draftChoices || GAME.draftChoices.length === 0) rollDraftChoices(false);
       GAME.mode = "draft";
-      rollDraftChoices(false);
+      saveRunCheckpoint("draft", { draftIds: GAME.draftChoices.map(r => r.id) });
       renderDraftOverlay("PICK 1 POWER-UP FOR COOPER FLAGG!");
     } else {
       startMatch(RUN.currentRival);
@@ -4562,6 +4706,7 @@ function renderShopOverlay() {
         RUN.statBoosts.speed++;
       }
       AUDIO.star();
+      saveRunCheckpoint("route", { bannerText: "Locker upgrades saved! Pick your next matchup!" });
       renderShopOverlay();
     });
   });
@@ -4574,13 +4719,16 @@ function renderShopOverlay() {
     } else return;
     generateShopItems();
     AUDIO.pass();
+    saveRunCheckpoint("route", { bannerText: "Locker refreshed! Pick your next matchup!" });
     renderShopOverlay();
   });
 
   document.getElementById("btnBackRoute").addEventListener("click", () => {
+    const msg = "Pick your next opponent when you're ready, Liam!";
     GAME.shopItems = [];
     GAME.mode = "route";
-    renderRouteOverlay("Pick your next opponent when you're ready, Liam!");
+    saveRunCheckpoint("route", { bannerText: msg });
+    renderRouteOverlay(msg);
   });
 }
 
