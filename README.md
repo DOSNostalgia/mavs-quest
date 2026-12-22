@@ -15,3 +15,9 @@ Open the live GitHub Pages link on PC, Mac, iPhone, or iPad (works great in Safa
 - **The Maine Event! (Ultimate):** `E` *(or tap the glowing meter button at 100%)*
 - **Pause:** `P` or `Esc`
 - **Phone / iPad:** Built-in stacked touch arcade controls.
+
+## License
+MIT — see [LICENSE](LICENSE).
+
+## Disclaimer
+Unofficial fan project — not affiliated with, endorsed by, or sponsored by the NBA, the Dallas Mavericks, or Cooper Flagg. Team names, colors, and player names/numbers belong to their respective owners.
